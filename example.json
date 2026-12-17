@@ -1,0 +1,50 @@
+{
+  "revision": 1,
+  "plays": [
+    {
+      "id": "horns",
+      "title": "Horns Cut",
+      "frames": [
+        {
+          "name": "Formasi awal", "duration": 2, "ball": 0,
+          "positions": [[500,508],[136,161],[864,161],[329,308],[671,308]], "marks": [],
+          "note": "Umpan ke pemain 5, lalu geser ke kiri. Pemain 4 memotong ke arah ring saat pertahanan bergeser."
+        },
+        {
+          "name": "Potong ke ring", "duration": 2, "ball": 4,
+          "positions": [[289,449],[136,161],[876,332],[448,165],[671,308]], "marks": [],
+          "note": "Pemain 5 mengirim bola ke pemain 4 di bawah ring. Pemain 2 naik untuk membuka ruang di sudut kiri."
+        },
+        {
+          "name": "Umpan keluar", "duration": 2, "ball": 3,
+          "positions": [[155,264],[328,375],[842,412],[469,174],[641,444]], "marks": [],
+          "note": "Jika jalur ke ring tertutup, pemain 4 mengoper ke sudut kiri. Pemain 5 kembali menjaga sisi atas."
+        },
+        {
+          "name": "Tembakan sudut", "duration": 2, "ball": 0,
+          "positions": [[116,109],[269,393],[815,401],[420,169],[609,243]], "marks": [],
+          "note": "Pemain 1 siap menembak dari sudut. Pemain 4 dan 5 mengambil posisi untuk rebound."
+        }
+      ]
+    },
+    {
+      "id": "give-go",
+      "title": "Give & Go",
+      "frames": [
+        {"name":"Buka sisi kanan","duration":1.5,"ball":0,"positions":[[470,504],[141,142],[820,360],[254,343],[600,203]],"marks":[],"note":"Pemain 1 mengumpan ke sayap kanan, lalu berlari melewati sisi dalam pemain 5."},
+        {"name":"Umpan balik","duration":2,"ball":2,"positions":[[579,323],[141,142],[820,360],[334,401],[665,153]],"marks":[],"note":"Pemain 3 melihat jalur masuk dan mengembalikan bola ke pemain 1."},
+        {"name":"Penyelesaian","duration":1.5,"ball":0,"positions":[[516,173],[148,205],[804,364],[410,445],[679,175]],"marks":[],"note":"Selesaikan di dekat ring."}
+      ]
+    },
+    {
+      "id":"high-pick",
+      "title":"High Pick & Roll",
+      "frames":[
+        {"name":"Pasang screen","duration":2,"ball":0,"positions":[[445,505],[172,359],[859,135],[140,171],[624,299]],"marks":[],"note":"Pemain 5 naik ke sisi kanan pemain 1 untuk memasang screen."},
+        {"name":"Lewati screen","duration":2,"ball":0,"positions":[[541,480],[172,359],[859,135],[140,171],[600,415]],"marks":[],"note":"Pemain 1 menggiring bola ke kanan. Pemain 5 berbalik dan bergerak ke ring."},
+        {"name":"Roll ke dalam","duration":2,"ball":0,"positions":[[741,343],[261,418],[859,135],[140,171],[490,288]],"marks":[],"note":"Umpan ke pemain 5 saat ruang terbuka di area kunci."},
+        {"name":"Terima bola","duration":1.5,"ball":4,"positions":[[742,335],[374,441],[859,135],[140,171],[482,173]],"marks":[],"note":"Pemain 5 menyelesaikan serangan dari bawah ring."}
+      ]
+    }
+  ]
+}

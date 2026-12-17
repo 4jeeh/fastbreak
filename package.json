@@ -1,0 +1,31 @@
+{
+  "name": "fastbreak",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "prebuild": "npm.cmd run check",
+    "build": "vite build",
+    "test": "node --test tests/*.test.ts",
+    "smoke": "playwright test",
+    "package": "go build -trimpath -ldflags=\"-s -w\" -o Buka.exe ."
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@lucide/svelte": "1.92.0",
+    "svelte": "5.61.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@types/node": "24.19.5",
+    "@types/three": "0.187.0",
+    "svelte-check": "4.8.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  }
+}

@@ -1,0 +1,151 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
+const stage=(page:Page)=>page.getByLabel('Lihat tahap')
+const snap=async (page:Page,name:string)=>{
+  await page.screenshot({path:'test-results/arena-'+name+'.png',fullPage:true,animations:'disabled'})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()?.width??0)
+}
+
+test.beforeEach(async ({request})=>{
+  const examples=JSON.parse(await readFile('example.json','utf8'))
+  const {revision}=await (await request.get('/api/book')).json()
+  const result=await request.put('/api/book',{data:{...examples,revision}})
+  expect(result.ok()).toBe(true)
+})
+
+test('kamera arena, pertahanan, dan berkas PNG',async({page})=>{
+  const errors:string[]=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(['warning','error'].includes(m.type()) && !m.text().includes('GPU stall')) errors.push(m.text())})
+  await page.goto('/?mode=arena')
+  await expect(page.locator('.court.loaded'),errors.join('\n')).toBeVisible({timeout:14000})
+  await snap(page,'desktop')
+  const box=await page.locator('canvas').boundingBox()
+  if (!box) throw new Error('Kanvas belum tersedia')
+  const ratings=await page.locator('.roster').innerText()
+  await page.mouse.move(box.x+box.width*.617,box.y+box.height*.655)
+  await expect(page.locator('canvas')).toHaveCSS('cursor','move')
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.52,box.y+box.height*.625,{steps:4})
+  await page.mouse.up()
+  await expect(page.locator('.roster')).not.toHaveText(ratings,{useInnerText:true})
+  await button(page,'Atur ulang bek').click()
+  await expect(page.locator('.roster')).toHaveText(ratings,{useInnerText:true})
+  await page.locator('canvas').press('2')
+  await page.locator('canvas').press('Shift+ArrowLeft')
+  await expect(page.locator('.roster')).not.toHaveText(ratings,{useInnerText:true})
+  await expect(button(page,'Pilih pemain 3')).toHaveAccessibleDescription(/(Dijaga|Terhalang|Terbuka).*m/)
+  await page.locator('canvas').press('Escape')
+  await button(page,'Atur ulang bek').click()
+  await button(page,'Kamera Tepi').click()
+  await snap(page,'side')
+  await button(page,'Kamera Pemain').click()
+  await snap(page,'pov')
+  await page.getByLabel('Sudut pandang pemain').selectOption({label:'Pemain 4'})
+  await page.locator('canvas').press('ArrowRight')
+  await button(page,'Perbesar').click()
+  await button(page,'Perkecil').click()
+  await button(page,'Atur ulang kamera').click()
+  await button(page,'Kamera Tribun').click()
+  await page.getByLabel('Pertahanan').selectOption('man')
+  await expect(page.locator('.defense span')).toHaveText('Satu lawan satu')
+  await page.getByLabel('Pertahanan').selectOption('off')
+  await expect(page.locator('.match')).toHaveText('5 vs 0')
+  await page.getByLabel('Pertahanan').selectOption('zone')
+  await button(page,'Mode fokus').click()
+  await expect(page.locator('.scouting')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.scouting')).toBeVisible()
+  const exportFile=page.waitForEvent('download')
+  await button(page,'Ekspor PNG').click()
+  const downloaded=await exportFile
+  const bytes=await readFile(await downloaded.path())
+  expect(bytes.readUInt32BE(16)).toBeGreaterThan(700)
+  expect(bytes.length).toBeGreaterThan(30000)
+  for (const [n,w,h] of [['laptop',1366,768],['tablet',920,1024],['mobile',390,844],['small',320,720]] as const) {
+    await page.setViewportSize({width:w,height:h})
+    await expect.poll(()=>page.evaluate(()=>{
+      const canvas=document.querySelector('canvas')
+      return canvas?.width===canvas?.clientWidth
+    })).toBeTruthy()
+    await snap(page,n)
+  }
+  await button(page,'Papan').click()
+  await expect(button(page,'Pemain 1')).toBeVisible()
+  await button(page,'Arena 3D').click()
+  await expect(page.locator('.court.loaded')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('uji gerakan tidak menyimpan, tombol pakai menulis dan bisa diurungkan',async({page,request})=>{
+  const errors:string[]=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const original=await (await request.get('/api/book')).json()
+  await page.goto('/?mode=arena')
+  await expect(page.locator('.court.loaded')).toBeVisible({timeout:14000})
+  await expect(page.locator('.receiver.recommended').first()).toBeVisible()
+  await button(page,'Pilih pemain 3').click()
+  await page.getByLabel('Kecepatan putar').selectOption({label:'0,5×'})
+  await button(page,'Uji umpan').click()
+  await expect(page.locator('.read-title')).toContainText('Umpan ke pemain 3')
+  await expect(button(page,'Akhiri uji coba')).toBeVisible()
+  await button(page,'Akhiri uji coba').click()
+  await button(page,'Tembak').click()
+  await expect(page.locator('.read-title')).toContainText('Tembakan latihan')
+  await expect(button(page,'Uji umpan')).toBeEnabled({timeout:11500})
+  expect(await (await request.get('/api/book')).json()).toEqual(original)
+  await button(page,'Pakai umpan ini di tahap 2').click()
+  await expect(page.locator('.same')).toBeVisible()
+  await expect(page.locator('.status')).toHaveText('Tersimpan')
+  await stage(page).selectOption('1')
+  await expect(page.locator('.read-title')).toContainText('Bola di pemain 3')
+  await button(page,'Papan').click()
+  await expect(button(page,'Pemain 3')).toHaveAttribute('aria-pressed','true')
+  await button(page,'Urungkan').click()
+  await expect(button(page,'Pemain 5')).toHaveAttribute('aria-pressed','true')
+  await button(page,'Arena 3D').click()
+  await expect(stage(page)).toHaveValue('1')
+  await page.getByLabel('Kecepatan putar').selectOption({label:'2×'})
+  await button(page,'Putar skema').click()
+  await expect(stage(page)).toHaveValue('3',{timeout:8000})
+  await expect(button(page,'Putar skema')).toBeVisible()
+  await expect(page.locator('.read-title')).toContainText('Bola di pemain 1')
+  expect(errors).toEqual([])
+})
+
+test('papan bisa dibuka jika WebGL 2 tidak tersedia',async({page})=>{
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    Object.defineProperty(HTMLCanvasElement.prototype,'getContext',{
+      value:function(this:HTMLCanvasElement,kind:string,...rest:unknown[]){
+        return kind==='webgl2'?null:Reflect.apply(original,this,[kind,...rest])
+      }
+    })
+  })
+  await page.goto('/?mode=arena')
+  await expect(page.getByRole('alert')).toContainText('WebGL 2')
+  await button(page,'Buka papan').click()
+  await expect(button(page,'Pemain 1')).toBeVisible()
+})
+
+test.describe('interaksi sentuh',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:844}})
+  test('uji umpan di perangkat kecil dan sinkronisasi dari tab kedua', async ({page})=>{
+    await page.goto('/?mode=arena')
+    await button(page,'Pilih pemain 4').tap()
+    await expect(button(page,'Pilih pemain 4')).toHaveAttribute('aria-pressed','true')
+    await button(page,'Uji umpan').tap()
+    await expect(page.locator('canvas')).toBeInViewport({ratio:.99})
+    await expect(button(page,'Hentikan simulasi')).toBeVisible()
+    await expect(button(page,'Akhiri uji coba')).toBeVisible()
+    await expect(button(page,'Uji umpan')).toBeEnabled()
+    const opening=page.waitForEvent('popup')
+    await page.getByRole('link',{name:'Buka tab kedua'}).tap()
+    const other=await opening
+    await button(other,'Pemain 4').tap()
+    await expect(page.locator('.read-title')).toContainText('Bola di pemain 4')
+    await other.close()
+  })
+})

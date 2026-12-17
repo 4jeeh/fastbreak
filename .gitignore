@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.exe
+*.log
+*.tmp
+data/
+test-results/
+playwright-report/
+.impeccable/
+*.tsbuildinfo
